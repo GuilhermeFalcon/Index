@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estoque de Turbinas</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:15px;background:#f1f4f2;
+ color:#222;font-family:Arial,sans-serif;
+}
+header{
+ background:#123d2b;color:white;padding:22px;
+ border-radius:14px;margin-bottom:15px;
+}
+header h1{margin:0;font-size:23px}
+header p{margin:7px 0 0;color:#c9ded2;font-size:13px}
+nav{
+ display:flex;gap:7px;overflow-x:auto;
+ margin-bottom:15px;
+}
+nav button{
+ flex-shrink:0;background:white;color:#315344;
+ border:1px solid #ddd;padding:12px;
+ border-radius:9px;font-weight:bold;
+}
+nav button.active{background:#176b45;color:white}
+.page{display:none}
+.page.active{display:block}
+.box{
+ background:white;padding:17px;border-radius:13px;
+ margin-bottom:15px;box-shadow:0 2px 8px #00000009;
+}
+h2{font-size:18px;color:#123d2b;margin:0 0 15px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,textarea,select{
+ width:100%;padding:12px;margin-bottom:12px;
+ border:1px solid #d9dedb;border-radius:8px;
+ font-size:15px;background:white;
+}
+textarea{min-height:85px;resize:vertical}
+button{cursor:pointer;font-size:14px}
+.primary{
+ width:100%;background:#176b45;color:white;
+ border:0;padding:14px;border-radius:9px;font-weight:bold;
+}
+.secondary{background:#2875bb;color:white;border:0;padding:10px;border-radius:7px}
+.danger{background:#d94343;color:white;border:0;padding:10px;border-radius:7px}
+.sell{background:#176b45;color:white;border:0;padding:10px;border-radius:7px}
+.stock{background:#e8a52b;color:white;border:0;padding:10px;border-radius:7px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}
+.stat{background:white;padding:14px;border-radius:12px}
+.stat small{color:#777}
+.stat strong{display:block;font-size:21px;color:#176b45;margin-top:6px}
+.product{
+ border:1px solid #e5e9e6;padding:14px;
+ border-radius:11px;margin-bottom:11px;
+}
+.product h3{margin:0 0 8px;color:#123d2b;font-size:17px}
+.muted{color:#777;font-size:13px;line-height:1.5}
+.price{margin-top:9px;background:#f1f5f2;padding:9px;border-radius:8px;font-size:13px;line-height:1.8}
+.price strong{color:#176b45}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1}
+.application{
+ margin-top:9px;padding:9px;background:#f7f8f7;
+ border-radius:8px;font-size:13px;white-space:pre-wrap;
+}
+.history-item{
+ border-bottom:1px solid #eee;padding:12px 0;
+}
+.history-item:last-child{border:0}
+.history-item strong{color:#123d2b}
+.tag{font-size:11px;color:#176b45;background:#e6f3eb;padding:4px 7px;border-radius:5px}
+.empty{text-align:center;color:#888;padding:22px}
+.search{margin-bottom:12px}
+.footer{font-size:11px;color:#888;text-align:center;padding:12px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>Estoque de Turbinas</h1>
+ <p>Catálogo, estoque e controle de vendas</p>
+</header>
+
+<nav>
+ <button class="active" onclick="showPage('inicio',this)">Início</button>
+ <button onclick="showPage('catalogo',this)">Catálogo</button>
+ <button onclick="showPage('cadastro',this)">Cadastrar peça</button>
+ <button onclick="showPage('historico',this)">Vendas</button>
+</nav>
+
+<!-- INÍCIO -->
+<section id="inicio" class="page active">
+
+ <div class="cards">
+  <div class="stat">
+   <small>Peças cadastradas</small>
+   <strong id="totalPecas">0</strong>
+  </div>
+  <div class="stat">
+   <small>Unidades em estoque</small>
+   <strong id="totalUnidades">0</strong>
+  </div>
+  <div class="stat">
+   <small>Vendas neste mês</small>
+   <strong id="totalVendas">0</strong>
+  </div>
+  <div class="stat">
+   <small>Faturamento do mês</small>
+   <strong id="faturamento">R$ 0,00</strong>
+  </div>
+ </div>
+
+ <div class="box">
+  <h2>Últimas vendas</h2>
+  <div id="ultimasVendas"></div>
+ </div>
+
+ <div class="box">
+  <h2>Estoque baixo</h2>
+  <div id="baixoEstoque"></div>
+ </div>
+
+</section>
+
+<!-- CATÁLOGO -->
+<section id="catalogo" class="page">
+
+ <div class="box">
+  <h2>Catálogo de peças</h2>
+  <input class="search" id="busca" placeholder="Pesquisar peça, código ou aplicação..." oninput="renderCatalogo()">
+  <div id="listaPecas"></div>
+ </div>
+
+</section>
+
+<!-- CADASTRO -->
+<section id="cadastro" class="page">
+
+ <div class="box">
+  <h2 id="tituloCadastro">Cadastrar nova peça</h2>
+
+  <label>Nome da peça</label>
+  <input id="nome" placeholder="Ex: Atuador eletrônico">
+
+  <label>Código da peça</label>
+  <input id="codigo" placeholder="Ex: AT-001">
+
+  <label>Aplicações da peça</label>
+  <textarea id="aplicacoes" placeholder="Informe veículos, motores e modelos compatíveis..."></textarea>
+
+  <label>Preço sem mão de obra (R$)</label>
+  <input id="precoSem" type="number" min="0" step="0.01" placeholder="0,00">
+
+  <label>Preço com mão de obra (R$)</label>
+  <input id="precoCom" type="number" min="0" step="0.01" placeholder="0,00">
+
+  <label>Quantidade em estoque</label>
+  <input id="quantidade" type="number" min="0" step="1" placeholder="0">
+
+  <button class="primary" onclick="salvarPeca()">SALVAR PEÇA</button>
+  <button class="secondary" style="width:100%;margin-top:8px" onclick="limparFormulario()">Cancelar edição</button>
+ </div>
+
+</section>
+
+<!-- HISTÓRICO -->
+<section id="historico" class="page">
+
+ <div class="box">
+  <h2>Histórico de vendas</h2>
+
+  <label>Consultar período</label>
+  <select id="mesConsulta" onchange="renderHistorico()"></select>
+
+  <div class="cards">
+   <div class="stat">
+    <small>Vendas registradas</small>
+    <strong id="vendasPeriodo">0</strong>
+   </div>
+   <div class="stat">
+    <small>Unidades vendidas</small>
+    <strong id="unidadesPeriodo">0</strong>
+   </div>
+   <div class="stat">
+    <small>Faturamento</small>
+    <strong id="faturamentoPeriodo">R$ 0,00</strong>
+   </div>
+  </div>
+
+  <h2>Produtos vendidos</h2>
+  <div id="listaHistorico"></div>
+ </div>
+
+</section>
+
+<div class="footer">
+ Estoque de Turbinas • Controle de peças e vendas
+</div>
+
+<script>
+
+const KEY_PECAS="estoque_turbinas_pecas_v3";
+const KEY_VENDAS="estoque_turbinas_vendas_v3";
+
+let pecas=JSON.parse(localStorage.getItem(KEY_PECAS)||"[]");
+let vendas=JSON.parse(localStorage.getItem(KEY_VENDAS)||"[]");
+let editando=null;
+
+// Compatibilidade com os cadastros de versões anteriores
+pecas=pecas.map(p=>({
+ ...p,
+ precoSem:Number(p.precoSem??p.priceNoLabor??p.price??0),
+ precoCom:Number(p.precoCom??p.priceWithLabor??p.price??0),
+ aplicacoes:p.aplicacoes??""
+}));
+
+vendas=vendas.map(v=>({
+ ...v,
+ valor:Number(v.valor??v.price??0),
+ quantidade:Number(v.quantidade??v.qty??1),
+ data:v.data??v.date??new Date().toISOString()
+}));
+
+function salvarDados(){
+ localStorage.setItem(KEY_PECAS,JSON.stringify(pecas));
+ localStorage.setItem(KEY_VENDAS,JSON.stringify(vendas));
+ renderTudo();
+}
+
+function dinheiro(v){
+ return Number(v).toLocaleString("pt-BR",{
+  style:"currency",currency:"BRL"
+ });
+}
+
+function dataLocal(){
+ const d=new Date();
+ return [
+  d.getFullYear(),
+  String(d.getMonth()+1).padStart(2,"0"),
+  String(d.getDate()).padStart(2,"0")
+ ].join("-");
+}
+
+function chaveMes(data){
+ const d=new Date(data);
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+}
+
+function nomeMes(chave){
+ const [ano,mes]=chave.split("-");
+ const d=new Date(Number(ano),Number(mes)-1,1);
+ return d.toLocaleDateString("pt-BR",{
+  month:"long",year:"numeric"
+ });
+}
+
+function showPage(id,botao){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ botao.classList.add("active");
+
+ if(id==="historico")preencherMeses();
+ if(id==="inicio")renderInicio();
+}
+
+function limparFormulario(){
+ editando=null;
+ document.getElementById("tituloCadastro").textContent="Cadastrar nova peça";
+ ["nome","codigo","aplicacoes","precoSem","precoCom","quantidade"]
+ .forEach(id=>document.getElementById(id).value="");
+}
+
+function salvarPeca(){
+
+ const nome=document.getElementById("nome").value.trim();
+ const codigo=document.getElementById("codigo").value.trim();
+ const aplicacoes=document.getElementById("aplicacoes").value.trim();
+
+ const precoSem=document.getElementById("precoSem").value;
+ const precoCom=document.getElementById("precoCom").value;
+ const quantidade=document.getElementById("quantidade").value;
+
+ const ps=Number(precoSem);
+ const pc=Number(precoCom);
+ const q=Number(quantidade);
+
+ if(!nome||precoSem===""||precoCom===""||quantidade===""){
+  alert("Preencha o nome, os dois preços e a quantidade.");
+  return;
+ }
+
+ if(!Number.isFinite(ps)||!Number.isFinite(pc)||ps<0||pc<0||
+ !Number.isInteger(q)||q<0){
+  alert("Confira os valores informados.");
+  return;
+ }
+
+ if(editando!==null){
+  const p=pecas.find(x=>x.id===editando);
+  if(p)Object.assign(p,{nome,codigo,aplicacoes,precoSem:ps,precoCom:pc,quantidade:q});
+ }else{
+  pecas.unshift({
+   id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+   nome,codigo,aplicacoes,
+   precoSem:ps,precoCom:pc,quantidade:q
+  });
+ }
+
+ salvarDados();
+ limparFormulario();
+ alert("Peça salva com sucesso!");
+ showPage("catalogo",document.querySelectorAll("nav button")[1]);
+}
+
+function editarPeca(id){
+ const p=pecas.find(x=>x.id===id);
+ if(!p)return;
+
+ editando=id;
+ document.getElementById("nome").value=p.nome;
+ document.getElementById("codigo").value=p.codigo||"";
+ document.getElementById("aplicacoes").value=p.aplicacoes||"";
+ document.getElementById("precoSem").value=p.precoSem;
+ document.getElementById("precoCom").value=p.precoCom;
+ document.getElementById("quantidade").value=p.quantidade;
+ document.getElementById("tituloCadastro").textContent="Editar peça";
+
+ showPage("cadastro",document.querySelectorAll("nav button")[2]);
+}
+
+function excluirPeca(id){
+ if(!confirm("Deseja excluir esta peça do catálogo? O histórico de vendas será preservado."))return;
+ pecas=pecas.filter(p=>p.id!==id);
+ salvarDados();
+}
+
+function venderPeca(id){
+ const p=pecas.find(x=>x.id===id);
+ if(!p)return;
+
+ if(p.quantidade<=0){
+  alert("Não existe estoque disponível.");
+  return;
+ }
+
+ const escolha=prompt(
+  "Escolha o preço da venda:\n\n"+
+  "1 - Sem mão de obra: "+dinheiro(p.precoSem)+"\n"+
+  "2 - Com mão de obra: "+dinheiro(p.precoCom)
+ );
+
+ if(escolha===null)return;
+ if(escolha!=="1"&&escolha!=="2"){
+  alert("Escolha 1 ou 2.");
+  return;
+ }
+
+ const quantidade=Number(prompt(
+  "Quantas unidades foram vendidas?",
+  "1"
+ ));
+
+ if(!Number.isInteger(quantidade)||quantidade<1){
+  alert("Informe uma quantidade válida.");
+  return;
+ }
+
+ if(quantidade>p.quantidade){
+  alert("Quantidade maior que o estoque disponível.");
+  return;
+ }
+
+ const comMao=escolha==="2";
+ const valor=comMao?p.precoCom:p.precoSem;
+
+ p.quantidade-=quantidade;
+
+ vendas.unshift({
+  id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+  pecaId:p.id,
+  nome:p.nome,
+  codigo:p.codigo||"",
+  valor:valor,
+  quantidade:quantidade,
+  tipo:comMao?"Com mão de obra":"Sem mão de obra",
+  data:new Date().toISOString()
+ });
+
+ salvarDados();
+ alert("Venda registrada com sucesso!");
+}
+
+function reporEstoque(id){
+ const p=pecas.find(x=>x.id===id);
+ if(!p)return;
+
+ const q=Number(prompt("Quantas unidades deseja adicionar?"));
+ if(!Number.isInteger(q)||q<=0){
+  alert("Informe uma quantidade válida.");
+  return;
+ }
+
+ p.quantidade+=q;
+ salvarDados();
+}
+
+function renderCatalogo(){
+
+ const busca=document.getElementById("busca").value.toLowerCase();
+ const lista=document.getElementById("listaPecas");
+ lista.innerHTML="";
+
+ const filtradas=pecas.filter(p=>
+  [p.nome,p.codigo,p.aplicacoes].join(" ").toLowerCase().includes(busca)
+ );
+
+ if(!filtradas.length){
+  lista.innerHTML='<div class="empty">Nenhuma peça encontrada.</div>';
+  return;
+ }
+
+ filtradas.forEach(p=>{
+  const div=document.createElement("div");
+  div.className="product";
+
+  const titulo=document.createElement("h3");
+  titulo.textContent=p.nome;
+
+  const codigo=document.createElement("div");
+  codigo.className="muted";
+  codigo.textContent="Código: "+(p.codigo||"Não informado");
+
+  const aplicacao=document.createElement("div");
+  aplicacao.className="application";
+  aplicacao.textContent="APLICAÇÕES:\n"+(p.aplicacoes||"Não informadas");
+
+  const preco=document.createElement("div");
+  preco.className="price";
+  preco.innerHTML=
+   "Sem mão de obra: <strong>"+dinheiro(p.precoSem)+"</strong><br>"+
+   "Com mão de obra: <strong>"+dinheiro(p.precoCom)+"</strong>";
+
+  const estoque=document.createElement("p");
+  estoque.className="muted";
+  estoque.textContent="Estoque disponível: "+p.quantidade+" unidades";
+
+  const acoes=document.createElement("div");
+  acoes.className="actions";
+
+  const btnV=document.createElement("button");
+  btnV.className="sell";
+  btnV.textContent="Vender";
+  btnV.onclick=()=>venderPeca(p.id);
+
+  const btnR=document.createElement("button");
+  btnR.className="stock";
+  btnR.textContent="Repor";
+  btnR.onclick=()=>reporEstoque(p.id);
+
+  const btnE=document.createElement("button");
+  btnE.className="secondary";
+  btnE.textContent="Editar";
+  btnE.onclick=()=>editarPeca(p.id);
+
+  const btnX=document.createElement("button");
+  btnX.className="danger";
+  btnX.textContent="Excluir";
+  btnX.onclick=()=>excluirPeca(p.id);
+
+  acoes.append(btnV,btnR,btnE,btnX);
+  div.append(titulo,codigo,aplicacao,preco,estoque,acoes);
+  lista.appendChild(div);
+ });
+}
+
+function preencherMeses(){
+ const select=document.getElementById("mesConsulta");
+ const atual=select.value;
+ const agora=new Date();
+ const meses=[];
+
+ // Mês atual e dois anteriores
+ for(let i=0;i<3;i++){
+  const d=new Date(agora.getFullYear(),agora.getMonth()-i,1);
+  const chave=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  meses.push(chave);
+ }
+
+ select.innerHTML="";
+ meses.forEach(m=>{
+  const op=document.createElement("option");
+  op.value=m;
+  op.textContent=nomeMes(m);
+  select.appendChild(op);
+ });
+
+ if(meses.includes(atual))select.value=atual;
+ renderHistorico();
+}
+
+function renderHistorico(){
+
+ const mes=document.getElementById("mesConsulta").value;
+ const lista=document.getElementById("listaHistorico");
+
+ const filtradas=vendas.filter(v=>chaveMes(v.data)===mes);
+
+ const unidades=filtradas.reduce((s,v)=>s+v.quantidade,0);
+ const faturamento=filtradas.reduce((s,v)=>s+v.valor*v.quantidade,0);
+
+ document.getElementById("vendasPeriodo").textContent=filtradas.length;
+ document.getElementById("unidadesPeriodo").textContent=unidades;
+ document.getElementById("faturamentoPeriodo").textContent=dinheiro(faturamento);
+
+ lista.innerHTML="";
+
+ if(!filtradas.length){
+  lista.innerHTML='<div class="empty">Nenhuma venda registrada neste mês.</div>';
+  return;
+ }
+
+ filtradas.forEach(v=>{
+  const div=document.createElement("div");
+  div.className="history-item";
+
+  const data=new Date(v.data).toLocaleString("pt-BR");
+
+  const nome=document.createElement("strong");
+  nome.textContent=v.nome;
+
+  const detalhe=document.createElement("div");
+  detalhe.className="muted";
+  detalhe.textContent="Código: "+(v.codigo||"-")+" | "+data;
+
+  const valor=document.createElement("div");
+  valor.className="muted";
+  valor.textContent=
+   "Quantidade: "+v.quantidade+
+   " | "+(v.tipo||"Preço registrado")+
+   " | Unitário: "+dinheiro(v.valor);
+
+  const total=document.createElement("div");
+  total.style.marginTop="5px";
+  total.innerHTML="<strong>Total: "+dinheiro(v.valor*v.quantidade)+"</strong>";
+
+  div.append(nome,detalhe,valor,total);
+  lista.appendChild(div);
+ });
+}
+
+function renderInicio(){
+
+ const mesAtual=new Date().getFullYear()+"-"+String(new Date().getMonth()+1).padStart(2,"0");
+ const vendasMes=vendas.filter(v=>chaveMes(v.data)===mesAtual);
+
+ document.getElementById("totalPecas").textContent=pecas.length;
+ document.getElementById("totalUnidades").textContent=
+  pecas.reduce((s,p)=>s+p.quantidade,0);
+
+ document.getElementById("totalVendas").textContent=vendasMes.length;
+
+ document.getElementById("faturamento").textContent=dinheiro(
+  vendasMes.reduce((s,v)=>s+v.valor*v.quantidade,0)
+ );
+
+ const ultimas=document.getElementById("ultimasVendas");
+ ultimas.innerHTML="";
+
+ if(!vendas.length){
+  ultimas.innerHTML='<div class="empty">Nenhuma venda registrada.</div>';
+ }else{
+  vendas.slice(0,5).forEach(v=>{
+   const div=document.createElement("div");
+   div.className="history-item";
+   const nome=document.createElement("strong");
+   nome.textContent=v.nome;
+   const detalhe=document.createElement("div");
+   detalhe.className="muted";
+   detalhe.textContent=
+    v.quantidade+" unidade(s) · "+dinheiro(v.valor*v.quantidade);
+   div.append(nome,detalhe);
+   ultimas.appendChild(div);
+  });
+ }
+
+ const baixo=document.getElementById("baixoEstoque");
+ baixo.innerHTML="";
+ const poucos=pecas.filter(p=>p.quantidade<=2);
+
+ if(!poucos.length){
+  baixo.innerHTML='<div class="empty">Nenhuma peça com estoque baixo.</div>';
+ }else{
+  poucos.forEach(p=>{
+   const div=document.createElement("div");
+   div.className="history-item";
+   div.textContent=p.nome+" — "+p.quantidade+" unidade(s)";
+   baixo.appendChild(div);
+  });
+ }
+}
+
+function renderTudo(){
+ renderCatalogo();
+ renderInicio();
+ if(document.getElementById("mesConsulta").value)renderHistorico();
+}
+
+renderTudo();
+
+</script>
+</body>
+</html>
